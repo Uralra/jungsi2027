@@ -58,7 +58,7 @@ ul.why{list-style:none;margin:4px 0;padding:0}ul.why li{padding:4px 0;border-bot
 </style>
 </head>
 <body>
-<header><div><h1>정시 입결 탐색기 <span style="font-weight:400;font-size:15px">2024–2026 · 23개 대학</span></h1>
+<header><div><h1>정시 입결 탐색기 <span style="font-weight:400;font-size:15px">2024–2026 · 60개 대학</span></h1>
 <div class="sub">대학어디가 공개 입결 · 70%(또는 50%) 평균 백분위와 대학 환산점수 · 같은 반영방법 묶음 대비 변화와 자료상 요인</div></div>
 <span class="sp"></span><button class="btn" id="btnPrint" type="button">인쇄</button></header>
 <div class="bar" id="bar">
@@ -66,9 +66,9 @@ ul.why{list-style:none;margin:4px 0;padding:0}ul.why li{padding:4px 0;border-bot
   <div class="row"><span class="lab">분야</span><div class="pill" id="fFld"></div>
     <span class="lab" style="margin-left:10px">군</span><select id="fGunY"><option value="2026">2026 군</option><option value="2027">2027 군</option></select><div class="pill" id="fGun"></div></div>
   <div class="row"><span class="lab">점수대</span><input type="number" id="fMin" step="0.5" placeholder="최소"> ~ <input type="number" id="fMax" step="0.5" placeholder="최대"><span class="ln">(2026 기준 평균 백분위)</span>
-    <input type="text" id="fQ" placeholder="학과·대학 검색" style="width:150px">
+    <span class="lab">충원율</span><select id="fCrY"><option value="2026">2026</option><option value="avg">3년 평균</option></select><input type="number" id="fCrMin" min="0" placeholder="최소" style="width:60px"> ~ <input type="number" id="fCrMax" min="0" placeholder="최대" style="width:60px">%     <input type="text" id="fQ" placeholder="학과·대학 검색" style="width:150px">
     <span class="lab">기준</span><select id="fCut"><option value="70">70% 컷</option><option value="50">50% 컷</option></select>
-    <span class="lab">정렬</span><select id="fSort"><option value="rk">입결 순위(높은 순)</option><option value="relU">묶음 대비 상승 큰 순</option><option value="relD">묶음 대비 하락 큰 순</option><option value="dpU">전년 대비 상승 큰 순</option><option value="dpD">전년 대비 하락 큰 순</option><option value="comp">2026 경쟁률 높은 순</option><option value="univ">대학 순서</option></select>
+    <span class="lab">정렬</span><select id="fSort"><option value="rk">입결 순위(높은 순)</option><option value="relU">묶음 대비 상승 큰 순</option><option value="relD">묶음 대비 하락 큰 순</option><option value="dpU">전년 대비 상승 큰 순</option><option value="dpD">전년 대비 하락 큰 순</option><option value="comp">2026 경쟁률 높은 순</option><option value="crU">2026 충원율 높은 순</option><option value="crA">3년 평균 충원율 높은 순</option><option value="crD">2026 충원율 낮은 순</option><option value="univ">대학 순서</option></select>
     <span class="lab">묶기</span><select id="fGroup"><option value="">없음</option><option value="u">대학별</option><option value="g">반영방법 묶음별</option></select></div>
   <div class="row"><label class="chk"><input type="checkbox" id="fTrk">서울대 지역균형·고려대 교과우수</label><label class="chk"><input type="checkbox" id="fSilgi">실기 학과</label><label class="chk"><input type="checkbox" id="fGone">2027 미모집·이월 전용</label><label class="chk"><input type="checkbox" id="fNoIp">입결 없는 학과</label><button class="btn" id="btnReset" type="button" style="padding:2px 9px;font-size:12px">조건 초기화</button></div>
 </div>
@@ -94,7 +94,7 @@ R.forEach((r,i)=>r.i=i);
 const FIELDS=['인문','사회','상경','교육','자연과학','공학','IT·컴퓨터','의약·보건','예체능','자유전공·광역'];
 const YS=['2024','2025','2026'];
 const LS='ip27-set';
-const DEF={lines:[],univs:[],flds:[],gunY:'2026',guns:[],min:'',max:'',q:'',cut:'70',sort:'rk',group:'',trk:false,silgi:false,gone:false,noip:false};
+const DEF={lines:[],univs:[],flds:[],gunY:'2026',guns:[],min:'',max:'',crY:'2026',crMin:'',crMax:'',q:'',cut:'70',sort:'rk',group:'',trk:false,silgi:false,gone:false,noip:false};
 let S=Object.assign({},DEF,JSON.parse(localStorage.getItem(LS)||'{}'));
 const save=()=>localStorage.setItem(LS,JSON.stringify(S));
 let LIMIT=300,OPEN=new Set();
@@ -110,15 +110,17 @@ function pills(el,items,sel,key){$(el).innerHTML=items.map(([v,l])=>`<button typ
 function drawBar(){pills('fLine',DATA.lines.map(l=>[l,l]),S.lines,'lines');
   pills('fUniv',UORD.filter(u=>!S.lines.length||S.lines.includes(UN[u].l)).map(u=>[u,UN[u].n]),S.univs,'univs');
   pills('fFld',FIELDS.map(f=>[f,f]),S.flds,'flds');pills('fGun',['가','나','다'].map(g=>[g,g+'군']),S.guns,'guns');
-  $('fGunY').value=S.gunY;$('fMin').value=S.min;$('fMax').value=S.max;$('fQ').value=S.q;$('fCut').value=S.cut;$('fSort').value=S.sort;$('fGroup').value=S.group;
+  $('fGunY').value=S.gunY;$('fMin').value=S.min;$('fMax').value=S.max;$('fCrY').value=S.crY||'2026';$('fCrMin').value=S.crMin??'';$('fCrMax').value=S.crMax??'';$('fQ').value=S.q;$('fCut').value=S.cut;$('fSort').value=S.sort;$('fGroup').value=S.group;
   $('fTrk').checked=S.trk;$('fSilgi').checked=S.silgi;$('fGone').checked=S.gone;$('fNoIp').checked=S.noip;
   document.documentElement.style.setProperty('--barh',$('bar').offsetHeight+'px')}
-for(const [id,k,ev,fx] of [['fGunY','gunY','change',e=>e.value],['fMin','min','input',e=>e.value],['fMax','max','input',e=>e.value],['fQ','q','input',e=>e.value],['fCut','cut','change',e=>e.value],['fSort','sort','change',e=>e.value],['fGroup','group','change',e=>e.value],['fTrk','trk','change',e=>e.checked],['fSilgi','silgi','change',e=>e.checked],['fGone','gone','change',e=>e.checked],['fNoIp','noip','change',e=>e.checked]])
+for(const [id,k,ev,fx] of [['fGunY','gunY','change',e=>e.value],['fMin','min','input',e=>e.value],['fCrY','crY','change',e=>e.value],['fCrMin','crMin','input',e=>e.value],['fCrMax','crMax','input',e=>e.value],['fMax','max','input',e=>e.value],['fQ','q','input',e=>e.value],['fCut','cut','change',e=>e.value],['fSort','sort','change',e=>e.value],['fGroup','group','change',e=>e.value],['fTrk','trk','change',e=>e.checked],['fSilgi','silgi','change',e=>e.checked],['fGone','gone','change',e=>e.checked],['fNoIp','noip','change',e=>e.checked]])
   $(id).addEventListener(ev,()=>{S[k]=fx($(id));save();LIMIT=300;render()});
 $('btnReset').onclick=()=>{S=Object.assign({},DEF);save();LIMIT=300;drawBar();render()};
 $('btnPrint').onclick=()=>window.print();
 
 /* ---------- 거르기·정렬 */
+function CR(r,y){const e=r.y[y];if(!e||!num(e.r))return null;const n=e.F||e.A;return n?100*e.r/n:null}
+function CRA(r){const v=YS.map(y=>CR(r,y)).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 function pass(r){
   if(S.lines.length&&!S.lines.includes(UN[r.u].l))return false;
   if(S.univs.length&&!S.univs.includes(r.u))return false;
@@ -129,10 +131,11 @@ function pass(r){
   if(S.guns.length){const g=S.gunY==='2027'?r.g27:(r.y['2026']||{}).g;if(!S.guns.includes(g))return false}
   const p=P70(r,'2026');if(!S.noip&&p==null&&!num(H(r,'2026','70')))return false;
   if(S.min!==''&&!(p!=null&&p>=+S.min))return false;if(S.max!==''&&!(p!=null&&p<=+S.max))return false;
+  {const cr=S.crY==='avg'?CRA(r):CR(r,'2026');if(S.crMin!==''&&!(cr!=null&&cr>=+S.crMin))return false;if(S.crMax!==''&&!(cr!=null&&cr<=+S.crMax))return false}
   if(S.q){const q=S.q.trim().toLowerCase();if(q&&!(UN[r.u].n+' '+r.n).toLowerCase().includes(q))return false}
   return true}
 const SORT={rk:(a,b)=>(a.rk??1e9)-(b.rk??1e9)||(P70(b,'2026')??-1)-(P70(a,'2026')??-1),relU:(a,b)=>(b.rel??-1e9)-(a.rel??-1e9),relD:(a,b)=>(a.rel??1e9)-(b.rel??1e9),dpU:(a,b)=>(b.dp??-1e9)-(a.dp??-1e9),dpD:(a,b)=>(a.dp??1e9)-(b.dp??1e9),
-  comp:(a,b)=>(((b.y['2026']||{}).c)??-1)-(((a.y['2026']||{}).c)??-1),univ:(a,b)=>UORD.indexOf(a.u)-UORD.indexOf(b.u)||(a.rku??1e9)-(b.rku??1e9)};
+  comp:(a,b)=>(((b.y['2026']||{}).c)??-1)-(((a.y['2026']||{}).c)??-1),crU:(a,b)=>(CR(b,'2026')??-1)-(CR(a,'2026')??-1),crA:(a,b)=>(CRA(b)??-1)-(CRA(a)??-1),crD:(a,b)=>(CR(a,'2026')??1e9)-(CR(b,'2026')??1e9),univ:(a,b)=>UORD.indexOf(a.u)-UORD.indexOf(b.u)||(a.rku??1e9)-(b.rku??1e9)};
 
 /* ---------- 렌더 */
 const GB=g=>g?`<span class="gb g${g}">${g}</span>`:'';
@@ -150,7 +153,7 @@ function ycell(r,y){const e=r.y[y];if(!e)return '<td class="yc"><span class="zer
   if(e.carry&&!e.F)return `<td class="yc">${GB(e.g)}<div class="m">이월 시에만</div></td>`;
   const p=P(r,y),h=H(r,y);const ppl=e.F??e.A;
   const ch=r.chg[y]?`<span class="bd c27" title="${esc(r.chg[y].join(' / '))}">방법 변경</span>`:'';
-  return `<td class="yc"><span class="gb g${e.g} ${mv?'mvh':''}" title="${mv?'전년과 군이 달라요':''}">${e.g||''}</span>${ch}<div class="p">${p!=null?f1(p):(e.mi?'<span class="zero" title="'+esc(e.mi)+'">미공개</span>':'<span class="zero">—</span>')}</div>${num(h)?`<div class="h">환산 ${fn(h)}${e.tot?`<span class="zero">/${fn(e.tot)}</span>`:''}</div>`:''}<div class="m">${num(ppl)?ppl+'명':''}${num(e.c)?' · '+fn(e.c)+':1':''}${num(e.r)?' · 충원 '+fn(e.r):''}</div></td>`}
+  return `<td class="yc"><span class="gb g${e.g} ${mv?'mvh':''}" title="${mv?'전년과 군이 달라요':''}">${e.g||''}</span>${ch}<div class="p">${p!=null?f1(p):(e.mi?'<span class="zero" title="'+esc(e.mi)+'">미공개</span>':'<span class="zero">—</span>')}</div>${num(h)?`<div class="h">환산 ${fn(h)}${e.tot?`<span class="zero">/${fn(e.tot)}</span>`:''}</div>`:''}<div class="m">${num(ppl)?ppl+'명':''}${num(e.c)?' · '+fn(e.c)+':1':''}${num(e.r)?' · 충원 '+fn(e.r)+(CR(r,y)!=null?' ('+Math.round(CR(r,y))+'%)':''):''}</div></td>`}
 function whyChips(r,n=3){const W=r.why||[];if(!W.length)return '';const dir=num(r.rel)&&Math.abs(r.rel)>=0.5?(r.rel>0?'up':'down'):num(r.dp)&&Math.abs(r.dp)>=0.5?(r.dp>0?'up':'down'):null;
   const sorted=W.slice().sort((a,b)=>((b.d===dir)-(a.d===dir)));return sorted.slice(0,n).map(w=>`<span class="chip ${w.d==='up'?'up':w.d==='down'?'down':'q'} ${w.d===dir?'main':''}" title="${esc(w.t+' — '+w.w)}">${w.d==='up'?'▲':w.d==='down'?'▼':'?'} ${esc(w.k)}</span>`).join('')+(W.length>n?`<span class="chip q">+${W.length-n}</span>`:'')}
 function rowHTML(r){const rk=r.rk?`<span class="rk">${r.rk}</span><small>/${DATA.nall}</small>`:'<span class="zero">—</span>';
