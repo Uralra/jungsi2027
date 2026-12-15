@@ -310,7 +310,7 @@ function cellsFor(d,y){
   const chip=ch?`<span class="mchg"${tipAttr(chgTip(y,ch))}>방법 변경</span>`:'';
   const gun=`<td class="ys ${mv?'mv':''}">${gunBadge(v.군)}${chip}</td>`;
   if(v.이월시&&!(v.최종>0)) return gun+(n27?'<td class="dash">0</td><td></td>':'<td colspan="4" class="dash" style="text-align:left;white-space:normal">요강 0명 · 수시 이월 시에만 선발</td>');
-  if(n27){const dl=d.delta;const dt=(dl==='신설'||dl==='분할')?'<span class="up">'+dl+'</span>':typeof dl==='number'?(dl>0?`<span class="up">+${dl}</span>`:dl<0?`<span class="down">${dl}</span>`:'<span class="dash">0</span>'):'';return gun+`<td>${esc(fmt(v.A))}</td><td>${dt}</td>`;}
+  if(n27){const dl=d.delta;const dt=['신설','분할','통합','이름변경'].includes(dl)?'<span class="up">'+dl+'</span>':typeof dl==='number'?(dl>0?`<span class="up">+${dl}</span>`:dl<0?`<span class="down">${dl}</span>`:'<span class="dash">0</span>'):'';return gun+`<td>${esc(fmt(v.A))}</td><td>${dt}</td>`;}
   const ppl=v.A!=null?`${esc(fmt(v.A))}${v.B?`<span class="carry">+${esc(fmt(v.B))}</span>`:''}`:esc(fmt(v.최종));
   const p50=v.p50&&v.p50.평균, p70=v.p70&&v.p70.평균;
   const mg=v.미공개?`<span class="dash tip"${tipAttr('<b>미공개 사유</b><br>'+esc(v.미공개))}>미공개</span>`:'<span class="dash">–</span>';
